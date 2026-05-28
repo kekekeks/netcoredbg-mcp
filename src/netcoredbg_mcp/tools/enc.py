@@ -37,7 +37,9 @@ def register_enc_tools(
         file: str,
         edits: list[dict[str, Any]],
     ) -> dict[str, Any]:
-        """Apply source edits to a stopped debug session using Edit-and-Continue."""
+        """
+        Apply source edits to stopped debug session via Edit-and-Continue.
+        """
         access_error = check_session_access(ctx)
         if access_error:
             return build_error_response(access_error, state=session.state.state)

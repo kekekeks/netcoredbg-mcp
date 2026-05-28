@@ -72,7 +72,9 @@ def register_runtime_smoke_tools(
         clear_trace_log: bool = True,
         clear_exception_filters: bool = False,
     ) -> dict:
-        """Clear stale debugger state and report a compact hygiene result."""
+        """
+        Clear stale debugger state, report compact hygiene result.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -107,7 +109,9 @@ def register_runtime_smoke_tools(
         breakpoints: list[dict[str, Any]] | None = None,
         tracepoints: list[dict[str, Any]] | None = None,
     ) -> dict:
-        """Create a named breakpoint/tracepoint group for smoke evidence."""
+        """
+        Create named breakpoint/tracepoint group for smoke evidence.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -160,7 +164,9 @@ def register_runtime_smoke_tools(
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
     async def instrumentation_group_inspect(ctx: Context, name: str) -> dict:
-        """Inspect grouped breakpoint hits and trace logs."""
+        """
+        Inspect grouped breakpoint hits and trace logs.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -176,7 +182,9 @@ def register_runtime_smoke_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
     async def instrumentation_group_clear(ctx: Context, name: str) -> dict:
-        """Remove a named instrumentation group with leak detection."""
+        """
+        Remove named instrumentation group with leak detection.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -192,7 +200,9 @@ def register_runtime_smoke_tools(
 
     @mcp.tool(annotations=ToolAnnotations(idempotentHint=True, openWorldHint=False))
     async def output_checkpoint(ctx: Context, name: str) -> dict:
-        """Mark the current output buffer position for later assertions."""
+        """
+        Mark current output buffer position for later assertions.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -225,7 +235,9 @@ def register_runtime_smoke_tools(
         regex: bool = True,
         max_matches: int = 20,
     ) -> dict:
-        """Assert required and forbidden output patterns since a checkpoint."""
+        """
+        Assert required and forbidden output patterns since checkpoint.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -256,7 +268,9 @@ def register_runtime_smoke_tools(
         expected_artifacts: list[str] | None = None,
         require_active_process: bool = False,
     ) -> dict:
-        """Verify that the debug session matches expected runtime evidence."""
+        """
+        Verify debug session matches expected runtime evidence.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -280,7 +294,9 @@ def register_runtime_smoke_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def run_runtime_smoke(ctx: Context, plan: dict[str, Any]) -> dict:
-        """Run a bounded runtime smoke scenario plan with cleanup evidence."""
+        """
+        Run bounded runtime smoke scenario plan with cleanup evidence.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:

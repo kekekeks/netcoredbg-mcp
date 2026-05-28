@@ -59,41 +59,23 @@ def register_debug_tools(
         stealth_mode: bool = False,
     ) -> dict:
         """
-        Start debugging a .NET program. RECOMMENDED for most debugging scenarios.
+        Start .NET debug session. Launches process under debugger.
 
-        This is the preferred method for debugging .NET applications. It launches
-        a new process under the debugger with full feature support including:
-        - Complete call stack visibility
-        - Full variable inspection
-        - All breakpoint features
-
-        SMART RESOLUTION: For .NET 6+ apps (WPF/WinForms), automatically resolves
-        .exe to .dll to avoid "deps.json conflict" errors. You can pass either
-        App.exe or App.dll - the correct target will be selected automatically.
-
-        PRE-BUILD: By default, builds the project before launching to ensure you're
-        debugging the latest code. Provide build_project path to .csproj file.
-        Set pre_build=False to skip building (e.g., for pre-built binaries).
-
-        BUILD WARNINGS: Hidden by default to reduce noise. If the build succeeds
-        but the app behaves unexpectedly, call get_build_diagnostics() to see
-        all warnings — they may reveal the issue.
-
-        Use attach_debug only for already-running processes (e.g., ASP.NET services).
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Auto-resolves .exe to .dll on .NET 6+ (WPF/WinForms) to dodge "deps.json conflict".
+        Pre-builds by default; needs build_project. pre_build=False for prebuilt binaries.
+        For running processes, use attach_debug.
 
         Args:
-            program: Path to the .NET executable or DLL to debug (auto-resolved)
-            cwd: Working directory for the program
-            args: Command line arguments
-            env: Environment variables
-            launch_profile: Optional project launch profile name
-            stop_at_entry: Stop at entry point
-            pre_build: Build project before launching (default: True). Requires build_project.
-            build_project: Path to .csproj file (required when pre_build=True)
-            build_configuration: Build configuration (Debug/Release)
-            stealth_mode: Avoid foreground-stealing UI actions for GUI debugging
+            program: .NET exe or DLL (auto-resolved).
+            cwd: Working dir.
+            args: CLI args.
+            env: Env vars.
+            launch_profile: Profile name.
+            stop_at_entry: Stop at entry.
+            pre_build: Build first (default True). Needs build_project.
+            build_project: .csproj path.
+            build_configuration: Debug/Release.
+            stealth_mode: No foreground-stealing UI for GUI debugging.
         """
         try:
             access_error = check_session_access(ctx)
@@ -219,22 +201,13 @@ def register_debug_tools(
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def attach_debug(ctx: Context, process_id: int) -> dict:
         """
-        AVOID - Use start_debug instead. Attach to already-running process (LIMITED).
+        Attach to running process. Prefer start_debug.
 
-        LIMITATION: netcoredbg does NOT support justMyCode in attach mode (only in launch).
-        This is an UPSTREAM limitation that CANNOT be fixed by this MCP server.
-        Result: stack traces will be incomplete/empty, debugging will be unreliable.
-
-        ONLY use this if you MUST debug an already-running process that you
-        cannot restart (e.g., production service, container you cannot control).
-
-        For normal debugging, ALWAYS use start_debug which has full functionality.
-        If start_debug fails with build errors, fix the build - don't switch to attach.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        LIMITATION: netcoredbg lacks justMyCode in attach (upstream, unfixable).
+        Stack traces may be incomplete. Use only when process cannot be restarted.
 
         Args:
-            process_id: PID of an already-running .NET process (NOT for normal debugging)
+            process_id: PID of running .NET process.
         """
         try:
             access_error = check_session_access(ctx)
@@ -256,9 +229,8 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
     async def stop_debug(ctx: Context) -> dict:
-        """Stop the current debug session.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Stop current debug session.
         """
         try:
             access_error = check_session_access(ctx)
@@ -274,15 +246,11 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def restart_debug(ctx: Context, rebuild: bool = True) -> dict:
-        """Restart the current debug session with the same configuration.
-
-        Stops the current session, optionally rebuilds, and relaunches.
-        Use this after code changes to debug the updated version.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Restart debug session. Stops, optionally rebuilds, relaunches.
 
         Args:
-            rebuild: Whether to rebuild before restarting (default: True)
+            rebuild: Rebuild before restart (default True).
         """
         try:
             access_error = check_session_access(ctx)
@@ -319,20 +287,12 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def continue_execution(ctx: Context, thread_id: int | None = None) -> dict:
-        """Continue program execution. Blocks until the program stops again or timeout.
+        """
+        Continue execution. Blocks until next stop or timeout.
 
-        State: STOPPED required. Blocks until next stop or timeout.
-
-        This tool uses the long-poll pattern: it waits for the debugger to report
-        a stopped event (breakpoint hit, exception, step complete) before returning.
-
-        The response includes the new state, stop reason, and next_actions so you
-        know exactly what happened and what to do next.
-
-        IMPORTANT: While waiting, the program is RUNNING — do not call
-        get_variables or get_call_stack until this tool returns with state=stopped.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        State: STOPPED required. Long-poll: waits for stopped event.
+        While waiting, program RUNS — do NOT call get_variables/get_call_stack
+        until returns state=stopped.
         """
         access_error = check_session_access(ctx)
         if access_error:
@@ -344,15 +304,11 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(idempotentHint=True, openWorldHint=False))
     async def pause_execution(ctx: Context, thread_id: int | None = None) -> dict:
-        """Pause program execution.
+        """
+        Pause execution.
 
-        State: RUNNING required. Returns immediately (does not block like step tools).
-        Use get_call_stack() after pause to inspect the stopped state.
-
-        Unlike continue/step tools, this returns immediately after sending
-        the pause command — it does not wait for a stopped event.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        State: RUNNING required. Returns immediately (no block).
+        Call get_call_stack after to inspect.
         """
         try:
             access_error = check_session_access(ctx)
@@ -379,17 +335,10 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def step_over(ctx: Context, thread_id: int | None = None) -> dict:
-        """Step over to the next line. Blocks until the step completes.
+        """
+        Step to next line. Blocks until complete.
 
-        State: STOPPED required.
-
-        Executes the current line without entering function calls.
-        Returns the new stopped location with source context.
-
-        IMPORTANT: After this returns with state=stopped, inspect variables
-        at the new location before deciding the next action.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        State: STOPPED required. Skips over function calls.
         """
         access_error = check_session_access(ctx)
         if access_error:
@@ -405,17 +354,13 @@ def register_debug_tools(
         )
     )
     async def get_step_in_targets(ctx: Context, frame_id: int | None = None) -> dict:
-        """Get available step-in targets for the current stack frame.
+        """
+        List step-in targets for current frame.
 
-        State: STOPPED required. Call before step_into(target_id=N) to choose target.
-
-        When multiple function calls exist on one line, this returns each one
-        so you can choose which to enter via step_into(target_id=...).
+        State: STOPPED required. Call before step_into(target_id=N) when multiple calls per line.
 
         Args:
-            frame_id: Stack frame ID (uses current frame if omitted)
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            frame_id: Stack frame (current if omitted).
         """
         try:
             access_error = check_session_access(ctx)
@@ -433,24 +378,16 @@ def register_debug_tools(
         thread_id: int | None = None,
         target_id: int | None = None,
     ) -> dict:
-        """Step into the next function call. Blocks until the step completes.
+        """
+        Step into next function call. Blocks until complete.
 
         State: STOPPED required.
-
-        Enters the function being called on the current line.
-        Use this when you need to investigate what happens inside a called function.
-
-        When multiple calls exist on one line, call get_step_in_targets first
-        and pass the desired target's id via target_id.
-
-        IMPORTANT: After this returns with state=stopped, you are inside the
-        called function. Use step_out to return to the caller.
+        Multiple calls per line: get_step_in_targets first, pass target_id.
+        After return, inside callee. step_out returns to caller.
 
         Args:
-            thread_id: Thread to step (uses current thread if omitted)
-            target_id: Specific step-in target ID from get_step_in_targets
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            thread_id: Current if omitted.
+            target_id: From get_step_in_targets.
         """
         access_error = check_session_access(ctx)
         if access_error:
@@ -462,14 +399,10 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def step_out(ctx: Context, thread_id: int | None = None) -> dict:
-        """Step out of the current function. Blocks until the step completes.
+        """
+        Step out of current function. Blocks until complete.
 
-        State: STOPPED required.
-
-        Continues execution until the current function returns, then stops
-        at the caller. Use this to exit a function you stepped into.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        State: STOPPED required. Runs until function returns, stops at caller.
         """
         access_error = check_session_access(ctx)
         if access_error:
@@ -486,16 +419,11 @@ def register_debug_tools(
     )
     async def get_debug_state() -> dict:
         """
-        Get the current debug session state.
+        Get current debug session state.
 
-        Returns state, threads, current position, and exception info.
-        The user cannot see this directly - summarize important info for them.
-
-        IMPORTANT: Always check state before asking user to interact with the app GUI!
-        If the app is paused at a breakpoint, the user cannot interact with UI.
-        Call continue_execution first if state shows stopped/paused.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Returns state, threads, position, exception info. User cannot see — summarize.
+        Check state BEFORE asking user to interact with GUI.
+        If stopped, call continue_execution first.
         """
         try:
             return build_response(
@@ -507,14 +435,11 @@ def register_debug_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
     async def terminate_debug(ctx: Context) -> dict:
-        """Gracefully terminate the debugged program.
+        """
+        Gracefully terminate debugged program.
 
-        Sends DAP terminate request for clean shutdown. Falls back to
-        forced disconnect if adapter doesn't support terminate.
-
-        Use this instead of stop_debug when you want a graceful exit.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Sends DAP terminate. Falls back to forced disconnect if unsupported.
+        Use instead of stop_debug for clean exit.
         """
         try:
             access_error = check_session_access(ctx)

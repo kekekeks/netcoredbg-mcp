@@ -32,17 +32,15 @@ def register_memory_tools(
         offset: int = 0,
         count: int = 0,
     ) -> ToolResponse:
-        """Read raw memory bytes from a debugger memoryReference.
+        """
+        Read raw memory bytes from memoryReference.
 
-        Capability-gated: current netcoredbg builds usually return an unsupported
-        error unless they advertise supportsReadMemoryRequest.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Capability-gated on supportsReadMemoryRequest.
 
         Args:
-            memory_reference: DAP memoryReference from a variable or stack frame
-            offset: Byte offset from the memory reference
-            count: Number of bytes to read; count=0 returns empty data locally
+            memory_reference: From variable or frame.
+            offset: Byte offset.
+            count: Bytes; 0 returns empty locally.
         """
         try:
             backend = NetcoredbgBackend(session.client)
@@ -71,19 +69,17 @@ def register_memory_tools(
         offset: int = 0,
         allow_partial: bool = False,
     ) -> ToolResponse:
-        """Write base64-encoded bytes to a debugger memoryReference.
+        """
+        Write base64 bytes to memoryReference.
 
-        DESTRUCTIVE: this mutates debuggee memory and can corrupt process state.
-        Capability-gated: current netcoredbg builds usually return an unsupported
-        error unless they advertise supportsWriteMemoryRequest.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        DESTRUCTIVE: mutates debuggee memory, can corrupt state.
+        Capability-gated on supportsWriteMemoryRequest.
 
         Args:
-            memory_reference: DAP memoryReference from a variable or stack frame
-            data: Base64-encoded bytes to write
-            offset: Byte offset from the memory reference
-            allow_partial: Let the adapter perform a partial write if needed
+            memory_reference: From variable or frame.
+            data: Base64 bytes.
+            offset: Byte offset.
+            allow_partial: Allow partial write.
         """
         try:
             access_error = check_session_access(ctx)

@@ -22,16 +22,14 @@ def register_process_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
     async def cleanup_processes(ctx: Context, force: bool = False) -> dict:
-        """View or terminate tracked debug processes.
+        """
+        View or terminate tracked debug processes.
 
-        Without force: shows all tracked processes and their status (alive/dead).
-        With force=True: terminates all tracked processes (netcoredbg + debuggees).
-
-        Use this instead of manual taskkill. The server tracks which processes
-        it spawned — no risk of killing unrelated processes.
+        No force: shows tracked + status (alive/dead).
+        force=True: terminates all tracked (netcoredbg + debuggees). Only kills tracked.
 
         Args:
-            force: If True, terminate all tracked processes. If False, just show status.
+            force: True terminates. False shows status.
         """
         try:
             if force:

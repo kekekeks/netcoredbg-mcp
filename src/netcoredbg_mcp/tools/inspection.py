@@ -88,9 +88,8 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_threads() -> dict:
-        """Get all threads in the debugged process.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Get all threads in debugged process.
         """
         try:
             threads = await session.get_threads()
@@ -105,15 +104,13 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_call_stack(thread_id: int | None = None, levels: int = 20) -> dict:
-        """Get the call stack for a thread.
+        """
+        Get call stack for thread.
 
-        State: STOPPED required. Returns frame_id values needed for get_scopes().
+        State: STOPPED required. Returns frame_id for get_scopes().
 
-        Diagnostic: Set NETCOREDBG_STACKTRACE_DELAY_MS env var to add delay before
-        stackTrace request. This helps diagnose timing issues with ICorDebugThread3.
-        Example: NETCOREDBG_STACKTRACE_DELAY_MS=300
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Diagnostic: NETCOREDBG_STACKTRACE_DELAY_MS env var adds delay before
+        stackTrace, diagnoses ICorDebugThread3 timing.
         """
         try:
             # Diagnostic test: configurable delay before stackTrace
@@ -160,12 +157,11 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_scopes(frame_id: int | None = None) -> dict:
-        """Get variable scopes for a stack frame.
+        """
+        Get variable scopes for stack frame.
 
-        State: STOPPED required. Call get_call_stack() first to get frame_id.
+        State: STOPPED required. Get frame_id from get_call_stack() first.
         Returns variables_reference for get_variables().
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
         """
         try:
             scopes = await session.get_scopes(frame_id)
@@ -191,19 +187,17 @@ def register_inspection_tools(
         start: int | None = None,
         count: int | None = None,
     ) -> dict:
-        """Get variables for a scope or structured variable.
+        """
+        Get variables for scope or structured variable.
 
-        State: STOPPED required. Call get_scopes() first to get variables_reference.
-
-        Supports paging for large collections (e.g. arrays, lists).
+        State: STOPPED required. Get variables_reference from get_scopes() first.
+        Paging for large collections.
 
         Args:
-            variables_reference: Reference from get_scopes or a nested variable
-            filter: Filter to "indexed" (array elements) or "named" (properties only)
-            start: Index of first variable to fetch (for paging)
-            count: Maximum number of variables to return (for paging)
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            variables_reference: From get_scopes or nested var.
+            filter: "indexed" or "named".
+            start: First index (paging).
+            count: Max returned (paging).
         """
         try:
             variables = await session.get_variables(
@@ -226,11 +220,10 @@ def register_inspection_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def evaluate_expression(expression: str, frame_id: int | None = None) -> dict:
-        """Evaluate an expression in the current debug context.
+        """
+        Evaluate expression in current debug context.
 
         State: STOPPED required.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
         """
         try:
             result = await session.evaluate(expression, frame_id)
@@ -245,19 +238,15 @@ def register_inspection_tools(
         name: str,
         value: str,
     ) -> dict:
-        """Set a variable's value during debugging.
+        """
+        Set variable value during debugging.
 
-        State: STOPPED required.
-
-        Modifies a variable in the current scope. The program must be stopped.
-        Use get_variables first to find the variables_reference for the scope.
+        State: STOPPED required. Get variables_reference from get_variables first.
 
         Args:
-            variables_reference: Reference from get_scopes or get_variables
-            name: Variable name to modify
-            value: New value as a string expression
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            variables_reference: From get_scopes or get_variables.
+            name: Variable name.
+            value: New value as string expression.
         """
         try:
             access_error = check_session_access(ctx)
@@ -273,11 +262,10 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_exception_info(thread_id: int | None = None) -> dict:
-        """Get information about the current exception.
+        """
+        Get current exception info.
 
-        State: STOPPED required (stopped on exception).
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        State: STOPPED on exception required.
         """
         try:
             info = await session.get_exception_info(thread_id)
@@ -289,14 +277,11 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_modules() -> dict:
-        """List loaded assemblies/modules in the debug session.
+        """
+        List loaded assemblies/modules.
 
-        Returns module name, path, version, optimization status, and symbol loading state.
-        Useful for diagnosing assembly loading failures and version conflicts.
-
-        Note: Data comes from module load/unload events tracked during the session.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Returns name, path, version, optimization status, symbol loading state.
+        Diagnoses assembly load failures and version conflicts.
         """
         try:
             modules = [m.to_dict() for m in session.state.modules]
@@ -315,12 +300,10 @@ def register_inspection_tools(
         )
     )
     async def get_progress() -> dict:
-        """List active debugger progress operations.
+        """
+        List active debugger progress operations.
 
-        Poll this during long adapter operations to see current progressId,
-        title, message, percentage, cancellability, and start timestamp.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Poll during long ops for progressId, title, message, percentage, cancellability, start time.
         """
         try:
             progress = session.get_progress()
@@ -335,12 +318,11 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_loaded_sources() -> dict:
-        """List sources currently loaded by the debug adapter.
+        """
+        List sources loaded by debug adapter.
 
-        Capability-gated on supportsLoadedSourcesRequest. Also refreshes the
-        session's live loadedSource event view on success.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Capability-gated on supportsLoadedSourcesRequest.
+        Refreshes loadedSource event view on success.
         """
         try:
             backend = NetcoredbgBackend(session.client)
@@ -369,12 +351,11 @@ def register_inspection_tools(
         instruction_count: int = 64,
         resolve_symbols: bool = True,
     ) -> dict:
-        """Disassemble machine instructions around a memoryReference.
+        """
+        Disassemble machine instructions around memoryReference.
 
-        Capability-gated on supportsDisassembleRequest. Use a stack frame's
-        instructionPointerReference or an executable memoryReference from a variable.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Capability-gated on supportsDisassembleRequest. Use frame's
+        instructionPointerReference or executable memoryReference from variable.
         """
         try:
             backend = NetcoredbgBackend(session.client)
@@ -403,12 +384,10 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_locations(location_reference: int) -> dict:
-        """Resolve a DAP locationReference into source coordinates.
+        """
+        Resolve DAP locationReference into source coordinates.
 
-        Capability-gated on supportsLocationsRequest. A locationReference can be
-        returned by variables or stack frames in adapters that implement DAP 1.68+.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Capability-gated on supportsLocationsRequest. From variables/frames on DAP 1.68+ adapters.
         """
         try:
             backend = NetcoredbgBackend(session.client)
@@ -428,18 +407,14 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=False, idempotentHint=True, openWorldHint=False)
     )
     async def quick_evaluate(expression: str, frame_id: int | None = None) -> dict:
-        """Evaluate an expression while the program is running (atomic pause-eval-resume).
+        """
+        Evaluate expression while RUNNING (pause-eval-resume, ~5ms).
 
-        Pauses execution for ~5ms, evaluates the expression, then resumes.
-        Use this instead of manually pausing, evaluating, and continuing.
-
-        IMPORTANT: Only works when program is RUNNING. If stopped, use evaluate_expression instead.
+        RUNNING only. If stopped, use evaluate_expression.
 
         Args:
-            expression: Expression to evaluate (e.g., "myVariable", "list.Count")
-            frame_id: Optional stack frame ID for evaluation context
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            expression: e.g. "myVariable", "list.Count".
+            frame_id: Stack frame for context.
         """
         try:
             result = await session.quick_evaluate(expression, frame_id)
@@ -459,23 +434,18 @@ def register_inspection_tools(
         include_variables_for_frames: int = 1,
         max_inner_exceptions: int = 5,
     ) -> dict:
-        """Get full exception context in one call (exception autopsy).
+        """
+        Full exception context in one call (autopsy).
 
-        State: STOPPED required (stopped on exception).
-
-        Returns exception type/message, inner exception chain, stack frames with
-        source locations, and local variables for the top N frames — all in a
-        single response. Use this FIRST when the debugger stops on an exception.
-
-        This replaces the manual sequence of:
-        get_exception_info → get_call_stack → get_scopes → get_variables
+        State: STOPPED on exception.
+        Returns type/message, inner chain, frames with source, locals for top N frames.
+        Use FIRST on exception stop — replaces
+        get_exception_info -> get_call_stack -> get_scopes -> get_variables.
 
         Args:
-            max_frames: Maximum stack frames to return (default 10)
-            include_variables_for_frames: Include locals for top N frames (default 1)
-            max_inner_exceptions: Max inner exception chain depth (default 5)
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            max_frames: Default 10.
+            include_variables_for_frames: Locals for top N (default 1).
+            max_inner_exceptions: Default 5.
         """
         try:
             result = await session.get_exception_context(
@@ -496,19 +466,15 @@ def register_inspection_tools(
         include_variables: bool = True,
         include_output_tail: int = 10,
     ) -> dict:
-        """Get rich context when stopped at any breakpoint — one call replaces many.
+        """
+        Rich context on stop — one call replaces many.
 
-        Returns stop reason, stack trace with source, locals in the top frame,
-        hit count for the current breakpoint, and recent output lines.
-
-        Call this FIRST when execution stops. It gives you everything you need
-        to understand the stop without multiple sequential tool calls.
+        Returns stop reason, stack with source, top-frame locals, bp hit count, recent output.
+        Call FIRST on stop.
 
         Args:
-            include_variables: Include local variables for top frame (default True)
-            include_output_tail: Include last N output lines (default 10, 0 to skip)
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+            include_variables: Top-frame locals (default True).
+            include_output_tail: Last N lines (default 10, 0 skip).
         """
         try:
             result = await session.get_stop_context(
@@ -525,25 +491,17 @@ def register_inspection_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def add_tracepoint(ctx: Context, file: str, line: int, expression: str) -> dict:
-        """Set a non-stopping tracepoint that logs expression values.
+        """
+        Non-stopping tracepoint that logs expression values.
 
-        State: Works in any state. The tracepoint fires automatically on each hit.
-
-        The tracepoint evaluates the expression each time the line is hit,
-        without visibly pausing the program. Results are stored in a trace
-        buffer accessible via get_trace_log.
-
-        Async state machines: when the target line is inside an `async` method, the
-        C# compiler moves the first executable instruction to the line after the
-        `await`. netcoredbg reports the adjusted line via DAP, and netcoredbg-mcp
-        tracks both the user-requested and adjusted lines — tracepoint matching
-        works for both. No user action required; `get_trace_log` will contain entries
-        and the program will NOT pause.
+        Fires per hit without pausing. Results in trace buffer (get_trace_log).
+        Async methods: C# moves first instruction past `await`;
+        matcher handles both user and adjusted lines.
 
         Args:
-            file: Source file path
-            line: Line number (1-based)
-            expression: Expression to evaluate on each hit
+            file: Source file path.
+            line: 1-based line.
+            expression: Evaluated per hit.
         """
         try:
             access_error = check_session_access(ctx)
@@ -601,10 +559,11 @@ def register_inspection_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def remove_tracepoint(ctx: Context, tracepoint_id: str) -> dict:
-        """Remove a tracepoint by ID.
+        """
+        Remove tracepoint by ID.
 
         Args:
-            tracepoint_id: Tracepoint ID (e.g., "tp-1")
+            tracepoint_id: Tracepoint ID (e.g. "tp-1").
         """
         try:
             access_error = check_session_access(ctx)
@@ -642,13 +601,12 @@ def register_inspection_tools(
         since: float | None = None,
         tracepoint_id: str | None = None,
     ) -> dict:
-        """Get tracepoint evaluation log.
-
-        State: Works in any state.
+        """
+        Get tracepoint evaluation log.
 
         Args:
-            since: Only return entries after this timestamp (monotonic)
-            tracepoint_id: Filter to specific tracepoint
+            since: Entries after this monotonic timestamp.
+            tracepoint_id: Filter to specific tracepoint.
         """
         try:
             mgr = getattr(session, "_tracepoint_manager", None)
@@ -683,7 +641,9 @@ def register_inspection_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def clear_trace_log(ctx: Context) -> dict:
-        """Clear the tracepoint evaluation log."""
+        """
+        Clear tracepoint evaluation log.
+        """
         try:
             access_error = check_session_access(ctx)
             if access_error:
@@ -702,15 +662,13 @@ def register_inspection_tools(
 
     @mcp.tool(annotations=ToolAnnotations(openWorldHint=False))
     async def create_snapshot(ctx: Context, name: str) -> dict:
-        """Capture all local variables at the current frame as a named snapshot.
+        """
+        Capture all locals at current frame as named snapshot.
 
-        State: STOPPED required.
-
-        Must be called when the program is stopped at a breakpoint.
-        Max 20 snapshots per session (oldest evicted when full).
+        State: STOPPED required. Max 20 per session (oldest evicted).
 
         Args:
-            name: Unique name for this snapshot
+            name: Unique snapshot name.
         """
         try:
             access_error = check_session_access(ctx)
@@ -743,11 +701,12 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def diff_snapshots(name1: str, name2: str) -> dict:
-        """Compare two snapshots and show variable differences.
+        """
+        Compare two snapshots, show variable differences.
 
         Args:
-            name1: First snapshot name (before state)
-            name2: Second snapshot name (after state)
+            name1: First snapshot (before).
+            name2: Second snapshot (after).
         """
         try:
             mgr = getattr(session, "_snapshot_manager", None)
@@ -765,7 +724,9 @@ def register_inspection_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def list_snapshots() -> dict:
-        """List all captured snapshots with metadata."""
+        """
+        List captured snapshots with metadata.
+        """
         try:
             mgr = getattr(session, "_snapshot_manager", None)
             if mgr is None:
@@ -791,16 +752,15 @@ def register_inspection_tools(
         variables_reference: int,
         sample_size: int = 5,
     ) -> dict:
-        """Analyze a collection variable in one call.
+        """
+        Analyze collection variable in one call.
 
-        State: STOPPED required. Get variables_reference from get_variables() response.
-
-        Returns count, element type, null count, first/last N items,
-        and numeric stats (min/max/sum/average) for numeric collections.
+        State: STOPPED required. variables_reference from get_variables().
+        Returns count, element type, null count, first/last N, numeric stats (min/max/sum/avg).
 
         Args:
-            variables_reference: Variable reference from get_variables response
-            sample_size: Number of first/last items to include (default 5)
+            variables_reference: From get_variables.
+            sample_size: First/last items (default 5).
         """
         try:
             access_error = check_session_access(ctx)
@@ -844,17 +804,16 @@ def register_inspection_tools(
         max_depth: int = 2,
         max_properties: int = 50,
     ) -> dict:
-        """Produce a flattened summary of a complex object.
+        """
+        Flattened summary of complex object.
 
-        State: STOPPED required. Get variables_reference from get_variables() response.
-
-        Returns property paths (dot notation), values, and types up to
-        the configured depth. Detects circular references.
+        State: STOPPED required. variables_reference from get_variables().
+        Returns property paths (dot notation), values, types. Detects circular refs.
 
         Args:
-            variables_reference: Variable reference from get_variables response
-            max_depth: Maximum nesting depth (default 2, max 5)
-            max_properties: Maximum total properties to return (default 50)
+            variables_reference: From get_variables.
+            max_depth: Default 2, max 5.
+            max_properties: Default 50.
         """
         try:
             access_error = check_session_access(ctx)

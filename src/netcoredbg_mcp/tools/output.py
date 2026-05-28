@@ -22,17 +22,15 @@ def register_output_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, openWorldHint=False))
     async def get_output(clear: bool = False, category: str | None = None) -> dict:
-        """Get stdout/stderr output from the debugged program.
+        """
+        Get stdout/stderr from debugged program.
 
-        IMPORTANT: The user cannot see this output directly.
-        YOU must read it and summarize relevant information for the user.
-        Never tell the user to "check the console" or "look at output".
-
-        Call periodically during debugging to catch log messages and errors.
+        User cannot see — read and summarize. Never say "check the console".
+        Call periodically to catch logs/errors.
 
         Args:
-            clear: Clear the output buffer after reading (default False)
-            category: Filter by category: "stdout", "stderr", or "console" (default: all)
+            clear: Clear buffer after read (default False).
+            category: "stdout", "stderr", "console" (default all).
         """
         try:
             entries: Iterable[OutputEntry] = session.state.output_buffer
@@ -56,18 +54,19 @@ def register_output_tools(
         context_lines: int = 2,
         category: str | None = None,
     ) -> dict:
-        """Search program output for a pattern (regex supported).
+        """
+        Search program output (regex).
 
-        Use this instead of get_output when looking for specific messages,
-        errors, or log entries in large output. Returns matching lines with context.
+        Use instead of get_output for specific messages in large output.
+        Returns matching lines with context.
 
         Args:
-            pattern: Regex pattern to search for (case-insensitive)
-            context_lines: Number of lines before/after each match (default 2)
-            category: Filter by category: "stdout", "stderr", or "console" (default: all)
+            pattern: Regex (case-insensitive).
+            context_lines: Lines around match (default 2).
+            category: "stdout", "stderr", "console" (default all).
 
         Returns:
-            List of matches with line numbers and context
+            Matches with line numbers and context.
         """
         try:
             entries: Iterable[OutputEntry] = session.state.output_buffer
@@ -110,14 +109,14 @@ def register_output_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def get_output_tail(lines: int = 50, category: str | None = None) -> dict:
-        """Get the last N lines of program output.
+        """
+        Last N lines of program output.
 
-        Useful for checking recent output without loading everything.
-        The user cannot see this - summarize relevant info for them.
+        User cannot see — summarize.
 
         Args:
-            lines: Number of lines to return (default 50)
-            category: Filter by category: "stdout", "stderr", or "console" (default: all)
+            lines: Lines to return (default 50).
+            category: "stdout", "stderr", "console" (default all).
         """
         try:
             entries: Iterable[OutputEntry] = session.state.output_buffer
@@ -137,37 +136,3 @@ def register_output_tools(
         except Exception as e:
             return build_error_response(str(e), state=session.state.state)
 
-    @mcp.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
-    )
-    async def get_build_diagnostics(include_warnings: bool = True) -> dict:
-        """Get full build diagnostics including all warnings.
-
-        Build warnings are hidden by default in start_debug/restart_debug responses
-        to reduce context noise. Call this tool when:
-        - Build succeeds but the app crashes or behaves unexpectedly
-        - Investigating assembly loading or compatibility issues
-        - Checking nullable reference, deprecation, or platform warnings
-        - Debugging "it compiles but doesn't work" situations
-
-        Args:
-            include_warnings: Include warning details (default True, the point of this tool)
-        """
-        try:
-            build_result = session.last_build_result
-            if build_result is None:
-                return build_response(
-                    data={"message": "No build has been performed yet."},
-                    state=session.state.state,
-                )
-
-            return build_response(
-                data=build_result.to_dict(include_warnings=include_warnings),
-                state=session.state.state,
-                message=(
-                    f"Build: {build_result.error_count} errors, "
-                    f"{build_result.warning_count} warnings"
-                ),
-            )
-        except Exception as e:
-            return build_error_response(str(e), state=session.state.state)

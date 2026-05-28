@@ -31,22 +31,17 @@ def register_breakpoint_tools(
         hit_condition: str | None = None,
     ) -> dict:
         """
-        Add a breakpoint at a specific line.
+        Add breakpoint at line.
 
-        IMPORTANT TIMING:
-        - Breakpoints set BEFORE start_debug only work for debugging app startup.
-        - For UI apps (WPF/WinForms): remove breakpoints before launch, then add them
-          AFTER the UI is fully loaded. Otherwise the app may hang during initialization.
-        - When debugging UI issues: wait for app to be fully interactive before setting
-          breakpoints in event handlers.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        TIMING: Breakpoints set BEFORE start_debug only work for startup debug.
+        UI apps (WPF/WinForms): remove before launch, add AFTER UI loaded —
+        else app may hang during init.
 
         Args:
-            file: Absolute path to source file
-            line: Line number (1-based)
-            condition: Optional condition expression
-            hit_condition: Optional hit count condition
+            file: Absolute source path.
+            line: 1-based.
+            condition: Condition expression.
+            hit_condition: Hit count condition.
         """
         try:
             access_error = check_session_access(ctx)
@@ -74,9 +69,8 @@ def register_breakpoint_tools(
 
     @mcp.tool(annotations=ToolAnnotations(idempotentHint=True, openWorldHint=False))
     async def remove_breakpoint(ctx: Context, file: str, line: int) -> dict:
-        """Remove a breakpoint from a specific line.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Remove breakpoint at line.
         """
         try:
             access_error = check_session_access(ctx)
@@ -118,9 +112,8 @@ def register_breakpoint_tools(
         annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
     )
     async def list_breakpoints(ctx: Context, file: str | None = None) -> dict:
-        """List all breakpoints or breakpoints in a specific file.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        List breakpoints (all or per file).
         """
         try:
 
@@ -151,9 +144,8 @@ def register_breakpoint_tools(
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, openWorldHint=False))
     async def clear_breakpoints(ctx: Context, file: str | None = None) -> dict:
-        """Clear breakpoints from a file or all files.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Clear breakpoints from file or all files.
         """
         try:
             access_error = check_session_access(ctx)
@@ -182,17 +174,13 @@ def register_breakpoint_tools(
         condition: str | None = None,
         hit_condition: str | None = None,
     ) -> dict:
-        """Set a breakpoint on a function by name.
-
-        Breaks when the named function is entered. This is useful when you know
-        the method name but not the exact line number.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        """
+        Break on function entry by name. Use when method name known but line unknown.
 
         Args:
-            function_name: Full or partial function name to break on
-            condition: Optional condition expression
-            hit_condition: Optional hit count condition
+            function_name: Full or partial name.
+            condition: Condition expression.
+            hit_condition: Hit count condition.
         """
         try:
             access_error = check_session_access(ctx)
@@ -213,21 +201,14 @@ def register_breakpoint_tools(
         ctx: Context,
         filters: list[str] | None = None,
     ) -> dict:
-        """Configure which exceptions should pause the debugger.
+        """
+        Configure which exceptions pause debugger.
 
-        Controls exception breakpoints — when the debugger should stop on exceptions.
-        By default, no exception filters are set (exceptions don't pause unless uncaught).
-
-        Common filters supported by netcoredbg:
-        - "all": Break on all exceptions (caught and uncaught)
-        - "user-unhandled": Break on exceptions not handled in user code
-
-        Pass an empty list to disable all exception breakpoints.
-
-        Escape hatch: see the dap-escape-hatch prompt for unwrapped DAP requests.
+        Default: no filters (only uncaught pause).
+        netcoredbg filters: "all", "user-unhandled". [] disables.
 
         Args:
-            filters: List of exception filter names. Pass [] to disable.
+            filters: Filter names. [] disables.
         """
         try:
             access_error = check_session_access(ctx)
